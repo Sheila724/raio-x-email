@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Raio-X de um e-mail</title>
+<meta name="description" content="Cole o cabeçalho de um e-mail e veja o caminho da mensagem, o tempo em cada servidor e o resultado de SPF, DKIM e DMARC. Tudo roda no navegador.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="alternate icon" href="favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#081221">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="air" aria-hidden="true"></div>
+
+<header class="wrap top">
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 64 64" aria-hidden="true">
+      <rect x="4" y="12" width="56" height="40" rx="6" fill="#081221"/>
+      <path d="M9 17 L32 34 L55 17" fill="none" stroke="#e8f0f7" stroke-width="2.6" stroke-linejoin="round"/>
+      <path d="M12 45h22M12 40h12" stroke="#8fb3ff" stroke-width="2.2" stroke-linecap="round"/>
+      <circle cx="48" cy="42" r="5" fill="none" stroke="#5fe0a2" stroke-width="2.2"/>
+      <rect x="4" y="12" width="56" height="40" rx="6" fill="none" stroke="#d32640" stroke-width="2.4" stroke-dasharray="7 4"/>
+    </svg>
+    <div>
+      <h1>Raio-X de um e-mail</h1>
+      <p class="lead">Cole o cabeçalho de uma mensagem e veja por onde ela passou, quanto tempo ficou em cada servidor e se SPF, DKIM e DMARC confirmam o remetente.</p>
+    </div>
+  </div>
+  <span class="priv"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>Tudo roda no seu navegador. Nada é enviado.</span>
+</header>
+
+<main class="wrap">
+  <div class="grid">
+    <section class="env" aria-labelledby="t-env">
+      <h2 id="t-env">Cole o cabeçalho</h2>
+      <p class="hint">Use o cabeçalho completo da mensagem ou teste com um exemplo.</p>
+      <div class="exs" id="ex">
+        <button data-ex="golpe" aria-pressed="false"><b>Golpe</b><span>se passa por banco</span></button>
+        <button data-ex="atraso" aria-pressed="false"><b>Atrasado</b><span>47 min no filtro</span></button>
+        <button data-ex="ok" aria-pressed="false"><b>Legítimo</b><span>tudo aprovado</span></button>
+      </div>
+      <label class="sr" for="raw">Cabeçalho bruto</label>
+      <textarea id="raw" spellcheck="false" placeholder="Return-Path: …&#10;Received: from …&#10;Authentication-Results: …&#10;From: …"></textarea>
+      <div class="row">
+        <button class="pri" id="go">Analisar</button>
+        <button id="clr">Limpar</button>
+      </div>
+      <details class="how">
+        <summary>Onde copio o cabeçalho?</summary>
+        <ul>
+          <li><b>Gmail:</b> abra o e-mail › ⋮ › Mostrar original.</li>
+          <li><b>Outlook (app):</b> Arquivo › Propriedades › Cabeçalhos da Internet.</li>
+          <li><b>Outlook na web:</b> ⋯ › Exibir › Exibir detalhes da mensagem.</li>
+          <li><b>Thunderbird:</b> Ctrl+U (código-fonte da mensagem).</li>
+          <li><b>Roundcube (cPanel):</b> Mais › Mostrar código-fonte.</li>
+        </ul>
+      </details>
+    </section>
+
+    <section class="film" aria-live="polite" aria-label="Resultado da análise">
+      <div class="verd">
+        <div>
+          <div class="vk">Veredito</div>
+          <div class="vt" id="vt">—</div>
+          <p class="vr" id="vr"></p>
+          <div class="meta" id="meta"></div>
+        </div>
+        <div class="stamps" id="stamps"></div>
+      </div>
+      <div class="routehead">
+        <h2>Caminho da mensagem</h2>
+        <button class="ghost" id="replay">Ver o trajeto de novo</button>
+      </div>
+      <div class="fig" id="fig"><svg id="route" role="img" aria-label="Rota da mensagem entre servidores"></svg></div>
+      <div class="tbar" id="tbar"></div>
+      <div class="legend"><span><i></i>com TLS</span><span><i class="d"></i>sem criptografia</span><span><i class="w"></i>atraso acima de 5 min</span></div>
+    </section>
+  </div>
+
+  <section class="band">
+    <div class="bh"><h2>Verificações</h2><div class="cnt" id="cnt"></div></div>
+    <ul class="checks" id="checks"></ul>
+  </section>
+
+  <section class="band">
+    <div class="bh"><h2>Rastreio, salto a salto</h2><span class="small">em ordem de chegada</span></div>
+    <ol class="track" id="track"></ol>
+  </section>
+
+  <section class="band two">
+    <div>
+      <h2>Campos principais</h2>
+      <div class="scroll"><table id="fields"></table></div>
+    </div>
+    <div>
+      <h2>Resumo para o chamado</h2>
+      <p class="small">Texto pronto para colar no ticket ou responder o cliente.</p>
+      <pre id="sum"></pre>
+      <div class="row"><button id="copy">Copiar resumo</button></div>
+    </div>
+  </section>
+</main>
+
+<footer><div class="wrap">Projeto pessoal de demonstração. Os exemplos são fictícios (domínios example.* e IPs reservados para documentação). A análise é simplificada: o servidor de destino continua sendo a fonte oficial do resultado de SPF, DKIM e DMARC.</div></footer>
+
+<script src="js/exemplos.js" defer></script>
+<script src="js/analise.js" defer></script>
+<script src="js/app.js" defer></script>
+</body>
+</html>
